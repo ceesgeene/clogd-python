@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import clogd
-from clogd import Level
+from clogd import Level, Span, SpanList
 
 
 class Rec:
@@ -36,6 +36,15 @@ class Rec:
     def field(self, path: str) -> object:
         self.lookups += 1
         return clogd.dig(self.fields, path)
+
+
+class SpanRec(Rec):
+    def __init__(self, channel: str, level: int, *spans: Span) -> None:
+        super().__init__(channel, level)
+        self._spans = SpanList(spans)
+
+    def spans(self) -> SpanList:
+        return self._spans
 
 
 def rec(channel: str, level: Level | int) -> Rec:
