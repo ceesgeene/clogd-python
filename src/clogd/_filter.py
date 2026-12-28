@@ -50,32 +50,51 @@ class Filter:
 
     def allows(self, record: Record) -> bool:
         """The full decision on a record: rules, then vetoes. Call it after the adapter's processors have run."""
-        severity = _clamp(record.level())
-        channel = self._for_channel(record.channel())
+        # A severity outside 1-24 counts as the nearest end of the scale, so "off" drops it. Inline
+        # comparisons, not helper calls: in CPython each call costs more than the check.
+        severity = record.level()
+        if severity < 1:
+            severity = 1
+        elif severity > 24:
+            severity = 24
+        name = record.channel()
+        channel = self._cache.get(name) or self._for_channel(name)
+        levels = channel.levels
 
         # Fast path: nothing for this channel reads the record, so the level decides alone.
         if not channel.conditional:
-            if not channel.levels.passes(severity):
+            if not levels.min <= severity < levels.below:
                 return False
             if not self._vetoes:
                 return True
 
         lookup = Lookup(record, self._separator)
-        levels = channel.levels
         for rule in channel.conditional:
             if all_match(rule.conditions, lookup):
                 levels = rule.levels
                 break
-        if not levels.passes(severity):
+        if not levels.min <= severity < levels.below:
             return False
-        return not any(all_match(v, lookup) for v in self._vetoes)
+        for v in self._vetoes:  # noqa: SIM110 -- a loop, not any() with a generator: the hot path
+            if all_match(v, lookup):
+                return False
+        return True
 
     def may_allow(self, severity: int, channel: str) -> bool:
         """A cheap upper bound with only the severity and the channel: False when no record of them can
         pass. Channel vetoes included."""
-        severity = _clamp(severity)
-        c = self._for_channel(channel)
-        return c.levels.passes(severity) or any(r.levels.passes(severity) for r in c.conditional)
+        if severity < 1:  # clamped as in allows()
+            severity = 1
+        elif severity > 24:
+            severity = 24
+        c = self._cache.get(channel) or self._for_channel(channel)
+        levels = c.levels
+        if levels.min <= severity < levels.below:
+            return True
+        for r in c.conditional:  # noqa: SIM110 -- a loop, not any() with a generator: the hot path
+            if r.levels.min <= severity < r.levels.below:
+                return True
+        return False
 
     def needs_record(self) -> bool:
         """False when levels and channel vetoes decide alone: may_allow() is then the whole decision,
@@ -142,8 +161,3 @@ def compile_filter(
     if blocked:
         return None
     return Filter(default, rules, vetoes, separator)
-
-
-def _clamp(severity: int) -> int:
-    """Counts a severity outside 1-24 as the nearest end of the scale, so "off" drops it."""
-    return max(int(Level.TRACE), min(severity, 24))

@@ -29,7 +29,10 @@ class Condition(Protocol):
 
 
 def all_match(conditions: list[Condition], lookup: Lookup) -> bool:
-    return all(c.matches(lookup) for c in conditions)
+    for c in conditions:  # noqa: SIM110 -- a loop, not all() with a generator: the hot path
+        if not c.matches(lookup):
+            return False
+    return True
 
 
 def name_matches(name: str, literal: bool, channel: str, separator: str) -> bool:
