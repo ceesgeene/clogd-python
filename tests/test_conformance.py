@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 import clogd
-from clogd import MISSING, ConfigError, Diagnostic, OnError, Profile
+from clogd import MISSING, ConfigError, Diagnostic, OnError, Profile, Span, SpanList
 
 
 def _vector_files() -> dict[str, str]:
@@ -46,6 +46,7 @@ class VectorRecord:
     _message: str
     _template: str | None
     _fields: Mapping[str, object]
+    _spans: SpanList
 
     def channel(self) -> str:
         return self._channel
@@ -61,6 +62,9 @@ class VectorRecord:
 
     def field(self, path: str) -> object:
         return clogd.dig(self._fields, path)
+
+    def spans(self) -> SpanList:
+        return self._spans
 
 
 def _profiles(vector: Mapping[str, Any]) -> list[Profile] | None:
@@ -105,6 +109,7 @@ def _check_cases(vector: Mapping[str, Any], config: clogd.Config, label: str, fa
             case.get("message", ""),
             case.get("template"),
             case.get("fields", {}),
+            SpanList(Span(s["name"], s.get("fields", {})) for s in case.get("spans", [])),
         )
         f = config.filter(vector.get("sink", ""))
         allowed = f is not None and not f.is_off() and f.allows(record)
