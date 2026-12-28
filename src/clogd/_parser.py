@@ -490,6 +490,8 @@ class Parser:
 
 
 def missing_separator(top: str) -> bool:
+    if "\r" not in top and "\n" not in top and ":" not in top:
+        return False
     return any(c in "\r\n" or (c == ":" and (i + 1 == len(top) or is_space(top[i + 1]))) for i, c in enumerate(top))
 
 

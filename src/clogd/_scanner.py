@@ -24,6 +24,15 @@ def is_space(c: str) -> bool:
     return c in " \t\n\x0b\x0c\r"
 
 
+_STRUCTURE = frozenset('"[]{}')
+
+
+def _flat(s: str) -> bool:
+    """Whether s has no brackets or quotes: then every character is top level, and str methods do the
+    work of the character loops below. Most directives are like that."""
+    return _STRUCTURE.isdisjoint(s)
+
+
 def top_level(s: str) -> list[bool]:
     """Marks, per character, what is outside brackets and quotes."""
     mask = [False] * len(s)
@@ -47,6 +56,8 @@ def top_level(s: str) -> list[bool]:
 
 def split(s: str, separator: str) -> list[str]:
     """The trimmed parts between top-level separators; empty parts stay."""
+    if _flat(s):
+        return [trim(p) for p in s.split(separator)]
     parts = []
     start = 0
     for i, top in enumerate(top_level(s)):
@@ -64,6 +75,8 @@ def items(s: str, separator: str) -> list[str]:
 
 def first(s: str, c: str) -> int:
     """The index of the first top-level c, or -1."""
+    if _flat(s):
+        return s.find(c)
     for i, top in enumerate(top_level(s)):
         if top and s[i] == c:
             return i
@@ -72,6 +85,8 @@ def first(s: str, c: str) -> int:
 
 def last(s: str, c: str) -> int:
     """The index of the last top-level c, or -1."""
+    if _flat(s):
+        return s.rfind(c)
     mask = top_level(s)
     for i in range(len(s) - 1, -1, -1):
         if mask[i] and s[i] == c:
@@ -81,6 +96,8 @@ def last(s: str, c: str) -> int:
 
 def outside(s: str) -> str:
     """The text outside brackets and quotes."""
+    if _flat(s):
+        return s
     return "".join(c for c, top in zip(s, top_level(s), strict=True) if top)
 
 
@@ -109,6 +126,8 @@ def block_start(s: str) -> int:
 
 def balanced(s: str) -> bool:
     """Whether brackets and quotes balance."""
+    if _flat(s):
+        return True
     stack: list[str] = []
     quoted = False
     i = 0
