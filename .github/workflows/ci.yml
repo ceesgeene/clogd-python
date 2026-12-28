@@ -57,6 +57,9 @@ jobs:
           allow-prereleases: true
       - run: pip install ../clogd-spec
       - run: pip install -e . --group dev
+      # RE2 itself checks the regex translation; its wheels do not cover every Python build.
+      - if: matrix.python == '3.13'
+        run: pip install google-re2
       - run: python -m pytest
 
   text:

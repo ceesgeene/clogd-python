@@ -117,6 +117,15 @@ def test_configure_routes_records_to_the_sinks_that_allow_them() -> None:
     assert logging.getLogger().level == logging.DEBUG  # the lowest floor
 
 
+def test_field_filters_reach_extra_and_dotted_paths() -> None:
+    sinks, handlers = collecting("stderr")
+    configure(sinks, env={"LOG_STDERR": "warning, app{http.status>=500}=debug"})
+    log = logging.getLogger("app")
+    log.debug("server error", extra={"http": {"status": 503}})
+    log.debug("client error", extra={"http": {"status": 404}})
+    assert handlers["stderr"].messages == ["server error"]
+
+
 def test_a_sink_that_is_off_or_fails_is_not_built() -> None:
     def broken(options: dict[str, str]) -> logging.Handler:
         raise OSError("disk full")

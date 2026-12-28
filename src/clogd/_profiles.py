@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from ._condition import Condition
 from ._diagnostics import Diagnostics
+from ._regex import Dialect
 
 if TYPE_CHECKING:
     from ._parser import Pattern
@@ -53,6 +54,7 @@ class ProfileSet:
     fields: bool
     patterns: bool
     spans: bool
+    regex: Dialect
 
     def has(self, profile: Profile) -> bool:
         if profile is Profile.FIELDS:
@@ -64,7 +66,7 @@ class ProfileSet:
         return True
 
 
-def select_profiles(requested: Sequence[Profile] | None) -> ProfileSet:
+def select_profiles(requested: Sequence[Profile] | None, regex: Dialect) -> ProfileSet:
     def on(p: Profile) -> bool:
         return p.implemented and (requested is None or p in requested)
 
@@ -72,6 +74,7 @@ def select_profiles(requested: Sequence[Profile] | None) -> ProfileSet:
         fields=on(Profile.FIELDS),
         patterns=on(Profile.PATTERNS),
         spans=on(Profile.SPANS),
+        regex=regex,
     )
 
 

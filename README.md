@@ -5,7 +5,7 @@
 
 | Module | What |
 | --- | --- |
-| `clogd` | The configuration: reads the variables, compiles a filter per sink. Implements the Core profile. Standard library only. |
+| `clogd` | The configuration: reads the variables, compiles a filter per sink. Implements the Core and Fields profiles. Standard library only. |
 | `clogd.stdlib` | The `logging` integration: a handler per active sink on the root logger, or filters for `dictConfig` and Django. |
 
 ```python
@@ -35,12 +35,22 @@ logging.getLogger("orders").info("Order %s paid", 1042, extra={"http": {"status"
 
 Python 3.11 or later.
 
+## Regular expressions
+
+Patterns use the spec's RE2-compatible subset, translated to `re` so they read as in the other
+implementations: `\p{Lu}` and `\x{263A}` work, `\d`, `\w`, `\s` and `\b` are ASCII as in RE2, and
+`$` does not match before a final newline. `re` backtracks, so a pattern such as `(a+)+$` can be slow;
+patterns come from whoever sets the environment. Unicode scripts (`\p{Greek}`) and the `(?U)` flag
+have no `re` equivalent and are refused. `regex=clogd.Dialect.NATIVE` hands patterns to `re` as they
+are.
+
 ## Development
 
 ```bash
 git clone https://github.com/clogd/clogd-spec ../clogd-spec
 pip install ../clogd-spec
 pip install -e . --group dev
+pip install google-re2  # optional: checks the regex translation against RE2
 python -m pytest
 ruff format --check . && ruff check . && mypy
 ```
