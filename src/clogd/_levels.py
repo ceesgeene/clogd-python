@@ -32,11 +32,7 @@ class Level(enum.IntEnum):
 
         The aliases are all, warn, err, crit, emerg, fatal and none.
         """
-        key = name_key(name)
-        for level in cls:
-            if level.label == key:
-                return level
-        return _ALIASES.get(key)
+        return _BY_NAME.get(name_key(name))
 
     @classmethod
     def band(cls, severity: int) -> Level:
@@ -110,3 +106,7 @@ def ceiling(severity: int) -> int:
         if level > severity:
             return int(level)
     return int(Level.OFF)
+
+
+#: Canonical names and aliases, for from_name().
+_BY_NAME = {level.label: level for level in Level} | _ALIASES
