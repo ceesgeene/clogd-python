@@ -126,6 +126,15 @@ def test_field_filters_reach_extra_and_dotted_paths() -> None:
     assert handlers["stderr"].messages == ["server error"]
 
 
+def test_patterns_match_the_template() -> None:
+    sinks, handlers = collecting("stderr")
+    configure(sinks, env={"LOG_STDERR": "info, !~^Health, !~failed$"})
+    log = logging.getLogger("app")
+    log.error("Health check %s", "failed")  # matched on the template, not the message
+    log.error("Order %s paid", "failed")
+    assert handlers["stderr"].messages == ["Order failed paid"]
+
+
 def test_a_sink_that_is_off_or_fails_is_not_built() -> None:
     def broken(options: dict[str, str]) -> logging.Handler:
         raise OSError("disk full")

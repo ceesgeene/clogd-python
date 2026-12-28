@@ -5,7 +5,7 @@
 
 | Module | What |
 | --- | --- |
-| `clogd` | The configuration: reads the variables, compiles a filter per sink. Implements the Core and Fields profiles. Standard library only. |
+| `clogd` | The configuration: reads the variables, compiles a filter per sink. Implements the Core, Fields and Patterns profiles. Standard library only. |
 | `clogd.stdlib` | The `logging` integration: a handler per active sink on the root logger, or filters for `dictConfig` and Django. |
 
 ```python

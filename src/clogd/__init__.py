@@ -7,10 +7,10 @@ It reads the variables once, by name, and compiles one filter per sink::
     stderr.may_allow(clogd.Level.DEBUG, "orders.payment")
 
 load() raises ConfigError for a refused configuration, with every diagnostic. The package implements
-the Core and Fields profiles.
+the Core profile and the extended profiles Fields and Patterns.
 """
 
-from . import _fields
+from . import _fields, _patterns
 from ._config import Config, Option, Sink, load
 from ._diagnostics import ConfigError, Diagnostic, DiagnosticCode
 from ._export import REDACTED, EnvExport
@@ -21,7 +21,7 @@ from ._profiles import OnError, Profile
 from ._record import MISSING, Record, dig
 from ._regex import Dialect
 
-del _fields  # imported for their profiles; nothing to export
+del _fields, _patterns  # imported for their profiles; nothing to export
 
 __all__ = [
     "MISSING",
