@@ -16,6 +16,7 @@ from ._levels import Levels
 from ._names import env_name, name_key, valid_name
 from ._parser import Directive, Parser
 from ._profiles import OnError, Profile, ProfileSet, select_profiles
+from ._regex import Dialect
 from ._scanner import first, items, split, strip_comments, trim
 from ._variables import PatternVariables
 
@@ -165,6 +166,7 @@ def load(
     separator: str = "",
     levels: Levels | None = None,
     profiles: Sequence[Profile] | None = None,
+    regex: Dialect = Dialect.PORTABLE,
     on_error: OnError = OnError.THROW,
 ) -> Config:
     """Reads the configuration by looking names up; only pattern variables are found by prefix.
@@ -182,6 +184,7 @@ def load(
     levels: with the names the implementation declares; None has the canonical names only.
     profiles: narrows the extended profiles to these (Core is always on); None has every profile
         this build has. Fewer only to test E_UNSUPPORTED.
+    regex: the dialect of field regexes and patterns.
     on_error: what errors do. With THROW, an E_ diagnostic raises ConfigError.
 
     Invalid arguments raise ValueError.
@@ -197,7 +200,7 @@ def load(
         context=context,
         separator=separator,
         levels=levels or Levels(),
-        profiles=select_profiles(profiles),
+        profiles=select_profiles(profiles, regex),
         on_error=on_error,
     )
     return loader.load(os.environ if env is None else env)

@@ -82,6 +82,7 @@ def _load(
             context=vector.get("context"),
             separator=vector.get("separator", ""),
             profiles=profiles,
+            regex=clogd.Dialect.NATIVE if vector.get("regex") == "native" else clogd.Dialect.PORTABLE,
             on_error=mode,
         )
     except ConfigError as e:
