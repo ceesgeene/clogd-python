@@ -1,0 +1,73 @@
+name: Release
+
+# A version tag publishes clogd to PyPI, after the full CI run passes. PyPI trusts this workflow and
+# the release environment (trusted publishing), so no token is stored, and the files get
+# attestations. A version that is already on PyPI is skipped with a warning, so a failed release
+# can be re-run, also by hand on the tag (Run workflow, Use workflow from).
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  pypi:
+    name: PyPI
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check the tag and whether the version is published
+        id: check
+        shell: sh
+        run: |
+          set -eu
+          case $GITHUB_REF in
+            refs/tags/v*) ;;
+            *) echo "Run this workflow on a version tag, not on $GITHUB_REF." >&2; exit 1 ;;
+          esac
+          version=${GITHUB_REF_NAME#v}
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/clogd/$version/json")
+          case $status in
+            200)
+              echo "::warning title=PyPI::clogd $version is already on PyPI; this run does not publish it."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              ;;
+            404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "PyPI answered $status; cannot tell whether clogd $version is published." >&2; exit 1 ;;
+          esac
+      - if: steps.check.outputs.publish == 'true'
+        uses: actions/checkout@v7
+      - if: steps.check.outputs.publish == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: steps.check.outputs.publish == 'true'
+        name: Build, and check the version against the tag
+        shell: sh
+        run: |
+          set -eu
+          python -m pip install build
+          python -m build
+          manifest=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$manifest" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "pyproject.toml is $manifest, but the tag is $GITHUB_REF_NAME." >&2
+            exit 1
+          fi
+      - if: steps.check.outputs.publish == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
