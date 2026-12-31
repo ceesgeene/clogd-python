@@ -23,7 +23,8 @@ dependencies = []
 [project.urls]
 Homepage = "https://github.com/clogd/clogd-python"
 Issues = "https://github.com/clogd/clogd-python/issues"
-Specification = "https://github.com/clogd/clogd-spec"
+Specification = "https://clogd.github.io/spec/0.2/"
+Changelog = "https://github.com/clogd/clogd-python/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["clogd-spec>=0.2.0", "mypy", "pytest", "ruff"]

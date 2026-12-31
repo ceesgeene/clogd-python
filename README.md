@@ -3,6 +3,13 @@
 [CLOGD (Compact Log Directives)](https://github.com/clogd/clogd-spec) for Python: decide through
 `LOG_*` environment variables which records reach which sink.
 
+Implements [CLOGD 0.2](https://clogd.github.io/spec/0.2/) with every profile
+(`clogd 0.2 core+fields+patterns+spans`).
+
+```bash
+pip install clogd
+```
+
 | Module | What |
 | --- | --- |
 | `clogd` | The configuration: reads the variables, compiles a filter per sink. Implements the Core, Fields, Patterns and Spans profiles. Standard library only. |
@@ -47,17 +54,15 @@ are.
 ## Development
 
 ```bash
-git clone https://github.com/clogd/clogd-spec ../clogd-spec
-pip install ../clogd-spec
 pip install -e . --group dev
 pip install google-re2  # optional: checks the regex translation against RE2
 python -m pytest
 ruff format --check . && ruff check . && mypy
 ```
 
-The conformance tests take the vectors from the `clogd-spec` package. Until it is published, install
-it from a checkout of the spec, as above and in CI. To run the tests against another directory of
-vector files, set `CLOGD_VECTORS` to it.
+The conformance tests take the vectors from the `clogd-spec` package, a dev dependency. To run them
+against a local checkout of the spec instead, set `CLOGD_VECTORS` to its `conformance/vectors`
+directory.
 
 ## License
 

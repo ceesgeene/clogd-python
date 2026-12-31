@@ -12,23 +12,11 @@ jobs:
   lint:
     name: Formatting, lint and types
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: clogd-python
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: clogd-python
-      # The conformance vectors come from the spec repository of the same owner, until the clogd-spec
-      # package is published.
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/clogd-spec
-          path: clogd-spec
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install ../clogd-spec
       - run: pip install -e . --group dev
       - run: ruff format --check .
       - run: ruff check .
@@ -41,27 +29,29 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13", "3.14", "3.14t", "3.15"]
-    defaults:
-      run:
-        working-directory: clogd-python
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: clogd-python
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/clogd-spec
-          path: clogd-spec
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
-      - run: pip install ../clogd-spec
       - run: pip install -e . --group dev
       # RE2 itself checks the regex translation; its wheels do not cover every Python build.
       - if: matrix.python == '3.13'
         run: pip install google-re2
       - run: python -m pytest
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
 
   text:
     name: Text
